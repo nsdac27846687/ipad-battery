@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>iPad 電量監控</title>
+<style>
+  :root{--bg:#0f172a;--card:#1e293b;--text:#e2e8f0;--sub:#94a3b8}
+  *{box-sizing:border-box}
+  body{margin:0;padding:24px;background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif}
+  h1{margin:0 0 4px;font-size:24px}
+  .sub{color:var(--sub);font-size:13px;margin-bottom:16px}
+  .summary{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px}
+  .pill{background:var(--card);padding:8px 14px;border-radius:999px;font-size:14px}
+  .pill b{margin-left:4px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+  .card{background:var(--card);border-radius:14px;padding:16px;border-top:5px solid var(--c);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+  .top{display:flex;justify-content:space-between;align-items:center}
+  .id{font-size:13px;color:var(--sub);letter-spacing:.5px}
+  .name{font-weight:600;font-size:16px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pct{font-size:34px;font-weight:700;margin:10px 0 8px;color:var(--c)}
+  .bar{height:8px;background:#334155;border-radius:4px;overflow:hidden}
+  .bar i{display:block;height:100%;width:var(--w);background:var(--c);transition:width .4s}
+  .meta{display:flex;justify-content:space-between;margin-top:10px;font-size:12px;color:var(--sub)}
+  .off{opacity:.55}
+</style>
+</head>
+<body>
+<h1>📱 iPad 電量監控</h1>
+<div class="sub" id="updated">載入中…</div>
+<div class="summary" id="summary"></div>
+<div class="grid" id="grid"></div>
+
+<script>
+const API = "https://script.google.com/macros/s/AKfycbznJzBd9bnYg3bwgAkBS7ptpTm0vkh10XcwHFbzHCNckanUHeWbi-WCCR6A5GS1ioYvyw/exec";
+const SLOTS = Array.from({length:10}, (_, i) => "i" + (i + 1));
+const STALE_MIN = 120;
+
+const num = s => parseInt(String(s).replace(/\D/g, "")) || 999;
+
+function ago(m){
+  if (m < 1) return "剛剛";
+  if (m < 60) return m + " 分鐘前";
+  if (m < 1440) return Math.floor(m / 60) + " 小時前";
+  return Math.floor(m / 1440) + " 天前";
+}
+
+function card(id, d){
+  if (!d) return `<div class="card off" style="--c:#64748b">
+    <div class="top"><span class="id">${id.toUpperCase()}</span></div>
+    <div class="name">—</div><div class="pct">--</div>
+    <div class="bar"><i style="--w:0%"></i></div>
+    <div class="meta"><span>未回報</span></div></div>`;
+  const b = Number(d.battery);
+  const m = Math.round((Date.now() - new Date(d.time)) / 60000);
+  const stale = m > STALE_MIN;
+  const c = stale ? "#64748b" : b < 20 ? "#ef4444" : b < 50 ? "#f59e0b" : "#22c55e";
+  return `<div class="card ${stale ? "off" : ""}" style="--c:${c}">
+    <div class="top"><span class="id">${id.toUpperCase()}</span><span>${d.charging === true || d.charging === "TRUE" ? "⚡" : ""}</span></div>
+    <div class="name">${d.name || id}</div>
+    <div class="pct">${b}%</div>
+    <div class="bar"><i style="--w:${b}%"></i></div>
+    <div class="meta"><span>${stale ? "⚠ 久未回報" : "正常"}</span><span>${ago(m)}</span></div></div>`;
+}
+
+async function load(){
+  try{
+    const data = (await (await fetch(API)).json())
+      .filter(d => d.id && d.battery !== undefined && d.battery !== "");
+    const map = {};
+    data.forEach(d => map[String(d.id).toLowerCase()] = d);
+    const extra = Object.keys(map).filter(k => !SLOTS.includes(k)).sort((a, b) => num(a) - num(b));
+    const ids = [...SLOTS, ...extra];
+
+    document.getElementById("grid").innerHTML = ids.map(id => card(id, map[id])).join("");
+
+    const now = Date.now();
+    const rep = data.filter(d => (now - new Date(d.time)) / 60000 <= STALE_MIN);
+    const low = rep.filter(d => Number(d.battery) < 20).length;
+    const missing = ids.length - rep.length;
+    document.getElementById("summary").innerHTML =
+      `<div class="pill">總數<b>${ids.length}</b></div>
+       <div class="pill">正常回報<b style="color:#22c55e">${rep.length}</b></div>
+       <div class="pill">低電量<b style="color:#ef4444">${low}</b></div>
+       <div class="pill">未回報<b style="color:#94a3b8">${missing}</b></div>`;
+    document.getElementById("updated").textContent =
+      "最後更新：" + new Date().toLocaleTimeString("zh-TW") + "（每分鐘自動刷新）";
+  }catch(e){
+    document.getElementById("updated").textContent = "讀取失敗：" + e.message;
+  }
+}
+load(); setInterval(load, 60000);
+</script>
+</body>
+</html>
