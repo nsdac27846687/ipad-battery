@@ -4,38 +4,66 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>iPad 電量監控</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f172a">
 <style>
   :root{--bg:#0f172a;--card:#1e293b;--text:#e2e8f0;--sub:#94a3b8}
   *{box-sizing:border-box}
   body{margin:0;padding:24px;background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif}
   h1{margin:0 0 4px;font-size:24px}
+  h2{font-size:17px;margin:26px 0 12px;display:flex;align-items:center;gap:8px}
+  h2 small{color:var(--sub);font-weight:400;font-size:13px}
   .sub{color:var(--sub);font-size:13px;margin-bottom:16px}
-  .summary{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px}
+  .summary{display:flex;flex-wrap:wrap;gap:10px}
   .pill{background:var(--card);padding:8px 14px;border-radius:999px;font-size:14px}
   .pill b{margin-left:4px}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
-  .card{background:var(--card);border-radius:14px;padding:16px;border-top:5px solid var(--c);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+  .empty{color:var(--sub);font-size:14px;padding:6px 2px}
+  .card{cursor:pointer;background:var(--card);border-radius:14px;padding:16px;border-top:5px solid var(--c);box-shadow:0 2px 8px rgba(0,0,0,.25);transition:transform .15s}
+  .card:hover{transform:translateY(-2px)}
   .top{display:flex;justify-content:space-between;align-items:center}
   .id{font-size:13px;color:var(--sub);letter-spacing:.5px}
   .name{font-weight:600;font-size:16px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .pct{font-size:34px;font-weight:700;margin:10px 0 8px;color:var(--c)}
   .bar{height:8px;background:#334155;border-radius:4px;overflow:hidden}
-  .bar i{display:block;height:100%;width:var(--w);background:var(--c);transition:width .4s}
+  .bar i{display:block;height:100%;width:var(--w);background:var(--c)}
   .eta{font-size:12px;color:#93c5fd;margin-top:8px;min-height:16px}
   .meta{display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:var(--sub)}
   .off{opacity:.55}
+  #modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:10;overflow:auto;padding:20px}
+  .box{background:var(--card);max-width:760px;margin:0 auto;border-radius:16px;padding:20px;position:relative}
+  .x{position:absolute;right:14px;top:10px;font-size:26px;cursor:pointer;color:var(--sub)}
+  .stats{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+  .stat{background:#0f172a;border-radius:10px;padding:10px 14px;font-size:13px;color:var(--sub)}
+  .stat b{display:block;font-size:18px;color:var(--text);margin-top:2px}
+  canvas{width:100%;height:220px;background:#0f172a;border-radius:10px}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+  th,td{padding:6px 8px;text-align:left;border-bottom:1px solid #334155}
+  th{color:var(--sub);font-weight:500;position:sticky;top:0;background:var(--card)}
+  .tbl{max-height:260px;overflow:auto}
 </style>
 </head>
 <body>
 <h1>📱 iPad 電量監控</h1>
 <div class="sub" id="updated">載入中…</div>
 <div class="summary" id="summary"></div>
-<div class="grid" id="grid"></div>
+<div id="sections"></div>
+
+<div id="modal"><div class="box">
+  <span class="x" id="close">×</span>
+  <div id="mbody">載入中…</div>
+</div></div>
 
 <script>
 const API = "https://script.google.com/macros/s/AKfycbznJzBd9bnYg3bwgAkBS7ptpTm0vkh10XcwHFbzHCNckanUHeWbi-WCCR6A5GS1ioYvyw/exec";
 const SLOTS = [];
 const STALE_MIN = 120;
+const NEED_CHARGE = 30;
+let MAP = {};
+
+const isChg = v => v === true || String(v).toUpperCase() === "TRUE";
+const fmtDur = m => m >= 60 ? `${Math.floor(m / 60)} 小時 ${Math.round(m % 60)} 分` : `${Math.round(m)} 分`;
+const hhmm = t => new Date(t).toLocaleTimeString("zh-TW", {hour:"2-digit", minute:"2-digit"});
 
 function ago(m){
   if (m < 1) return "剛剛";
@@ -44,19 +72,24 @@ function ago(m){
   return Math.floor(m / 1440) + " 天前";
 }
 
-function eta(d){
+function etaText(d){
+  if (!isChg(d.charging)) return "";
   const b = Number(d.battery);
-  const chg = d.charging === true || d.charging === "TRUE";
-  if (!chg) return "";
   if (b >= 100) return "已充滿";
   if (d.sBat === "" || d.sBat === undefined || !d.sTime) return "計算中";
   const mins = (Date.now() - new Date(d.sTime)) / 60000;
   const gain = b - Number(d.sBat);
   if (mins < 10 || gain < 2) return "計算中";
-  const left = Math.round((100 - b) / (gain / mins));
-  const t = new Date(Date.now() + left * 60000)
-    .toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" });
-  return `約 ${t} 充滿`;
+  const left = (100 - b) / (gain / mins);
+  if (left > 1440) return "充電速度過慢";
+  return "預計還需 " + fmtDur(left);
+}
+
+function status(d){
+  const m = (Date.now() - new Date(d.time)) / 60000;
+  if (m > STALE_MIN) return "stale";
+  if (isChg(d.charging)) return "charging";
+  return Number(d.battery) < NEED_CHARGE ? "need" : "ok";
 }
 
 function card(id, d){
@@ -67,44 +100,133 @@ function card(id, d){
     <div class="meta"><span>未回報</span></div></div>`;
   const b = Number(d.battery);
   const m = Math.round((Date.now() - new Date(d.time)) / 60000);
-  const stale = m > STALE_MIN;
-  const c = stale ? "#64748b" : b < 20 ? "#ef4444" : b < 50 ? "#f59e0b" : "#22c55e";
-  const chg = d.charging === true || d.charging === "TRUE";
-  return `<div class="card ${stale ? "off" : ""}" style="--c:${c}">
-    <div class="top"><span class="id">${d.id}</span><span>${chg ? "⚡" : ""}</span></div>
+  const st = status(d);
+  const c = st === "stale" ? "#64748b" : b < 20 ? "#ef4444" : b < 50 ? "#f59e0b" : "#22c55e";
+  return `<div class="card ${st === "stale" ? "off" : ""}" data-id="${d.id}" style="--c:${c}">
+    <div class="top"><span class="id">${d.id}</span><span>${isChg(d.charging) ? "⚡" : ""}</span></div>
     <div class="name">${d.name || d.id}</div>
     <div class="pct">${b}%</div>
     <div class="bar"><i style="--w:${b}%"></i></div>
-    <div class="eta">${stale ? "" : eta(d)}</div>
-    <div class="meta"><span>${stale ? "⚠ 久未回報" : "正常"}</span><span>${ago(m)}</span></div></div>`;
+    <div class="eta">${st === "stale" ? "" : etaText(d)}</div>
+    <div class="meta"><span>${st === "stale" ? "⚠ 久未回報" : st === "need" ? "需要充電" : "正常"}</span><span>${ago(m)}</span></div></div>`;
+}
+
+function section(title, hint, html, emptyMsg){
+  return `<h2>${title} <small>${hint}</small></h2>` +
+    (html ? `<div class="grid">${html}</div>` : `<div class="empty">${emptyMsg}</div>`);
 }
 
 async function load(){
   try{
     const data = (await (await fetch(API)).json())
       .filter(d => d.id && d.battery !== undefined && d.battery !== "");
-    const map = {};
-    data.forEach(d => map[String(d.id)] = d);
-    const ids = [...new Set([...SLOTS, ...Object.keys(map)])]
-      .sort((a, b) => a.localeCompare(b, "zh-Hant", { numeric: true }));
+    MAP = {};
+    data.forEach(d => MAP[String(d.id)] = d);
+    const ids = [...new Set([...SLOTS, ...Object.keys(MAP)])]
+      .sort((a, b) => a.localeCompare(b, "zh-Hant", {numeric:true}));
 
-    document.getElementById("grid").innerHTML = ids.map(id => card(id, map[id])).join("");
+    const g = {need:[], charging:[], ok:[], stale:[]};
+    ids.forEach(id => {
+      const d = MAP[id];
+      g[d ? status(d) : "stale"].push(card(id, d));
+    });
 
-    const now = Date.now();
-    const rep = data.filter(d => (now - new Date(d.time)) / 60000 <= STALE_MIN);
-    const low = rep.filter(d => Number(d.battery) < 20).length;
+    document.getElementById("sections").innerHTML =
+      section("🔴 需要充電", `未充電且低於 ${NEED_CHARGE}%`, g.need.join(""), "目前沒有需要充電的 iPad ✅") +
+      section("⚡ 充電中", "", g.charging.join(""), "目前沒有 iPad 在充電") +
+      section("🟢 電量正常", "", g.ok.join(""), "—") +
+      (g.stale.length ? section("⚪ 未回報", `超過 ${STALE_MIN} 分鐘`, g.stale.join(""), "") : "");
+
     document.getElementById("summary").innerHTML =
       `<div class="pill">總數<b>${ids.length}</b></div>
-       <div class="pill">正常回報<b style="color:#22c55e">${rep.length}</b></div>
-       <div class="pill">低電量<b style="color:#ef4444">${low}</b></div>
-       <div class="pill">未回報<b style="color:#94a3b8">${ids.length - rep.length}</b></div>`;
+       <div class="pill">需要充電<b style="color:#ef4444">${g.need.length}</b></div>
+       <div class="pill">充電中<b style="color:#93c5fd">${g.charging.length}</b></div>
+       <div class="pill">正常<b style="color:#22c55e">${g.ok.length}</b></div>
+       <div class="pill">未回報<b style="color:#94a3b8">${g.stale.length}</b></div>`;
     document.getElementById("updated").textContent =
-      "最後更新：" + new Date().toLocaleTimeString("zh-TW") + "（每分鐘自動刷新）";
+      "最後更新：" + new Date().toLocaleTimeString("zh-TW") + "（每分鐘自動刷新，點卡片看詳情）";
   }catch(e){
     document.getElementById("updated").textContent = "讀取失敗：" + e.message;
   }
 }
+
+document.getElementById("sections").addEventListener("click", e => {
+  const c = e.target.closest(".card[data-id]");
+  if (c) openDetail(c.dataset.id);
+});
+document.getElementById("close").onclick = () => modal.style.display = "none";
+const modal = document.getElementById("modal");
+modal.addEventListener("click", e => { if (e.target === modal) modal.style.display = "none"; });
+
+async function openDetail(id){
+  const d = MAP[id];
+  modal.style.display = "block";
+  const body = document.getElementById("mbody");
+  body.innerHTML = "載入中…";
+  let hist = [];
+  try{
+    hist = await (await fetch(`${API}?action=history&id=${encodeURIComponent(id)}&days=7`)).json();
+  }catch(e){ body.innerHTML = "讀取歷史失敗：" + e.message; return; }
+  hist = hist.map(r => ({t:new Date(r.time).getTime(), b:Number(r.battery), c:isChg(r.charging)}))
+             .sort((a, b) => a.t - b.t);
+
+  const mid = new Date(); mid.setHours(0, 0, 0, 0);
+  const today = hist.filter(r => r.t >= mid.getTime());
+  let use = 0;
+  for (let i = 1; i < today.length; i++){
+    const gap = (today[i].t - today[i-1].t) / 60000;
+    if (gap <= 60 && !today[i].c && !today[i-1].c) use += gap;
+  }
+  const minB = today.length ? Math.min(...today.map(r => r.b)) : "—";
+
+  body.innerHTML = `
+    <h2 style="margin-top:0">${d.name || id} <small>${id}</small></h2>
+    <div class="stats">
+      <div class="stat">目前電量<b>${d.battery}%${isChg(d.charging) ? " ⚡" : ""}</b></div>
+      <div class="stat">充電預估<b>${isChg(d.charging) ? etaText(d) : "未充電"}</b></div>
+      <div class="stat">今日使用時間（估算）<b>${today.length > 1 ? fmtDur(use) : "資料不足"}</b></div>
+      <div class="stat">今日最低電量<b>${minB}${minB === "—" ? "" : "%"}</b></div>
+    </div>
+    <div style="color:var(--sub);font-size:13px;margin-bottom:6px">今日電量趨勢（綠點＝充電中）</div>
+    <canvas id="cv"></canvas>
+    <div style="color:var(--sub);font-size:13px;margin:14px 0 4px">歷史記錄（最近 7 天，最新在前，最多 150 筆）</div>
+    <div class="tbl"><table><thead><tr><th>時間</th><th>電量</th><th>狀態</th></tr></thead><tbody>
+      ${hist.slice(-150).reverse().map(r => `<tr><td>${new Date(r.t).toLocaleString("zh-TW", {hour12:false})}</td><td>${r.b}%</td><td>${r.c ? "⚡ 充電中" : "放電"}</td></tr>`).join("") || `<tr><td colspan="3">尚無記錄</td></tr>`}
+    </tbody></table></div>`;
+  drawChart(document.getElementById("cv"), today, mid.getTime());
+}
+
+function drawChart(cv, pts, t0){
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const x = cv.getContext("2d"); x.scale(dpr, dpr);
+  const L = 36, R = 12, T = 10, B = 24;
+  const X = t => L + (t - t0) / 864e5 * (W - L - R);
+  const Y = v => T + (100 - v) / 100 * (H - T - B);
+  x.font = "11px sans-serif"; x.fillStyle = "#94a3b8"; x.strokeStyle = "#334155";
+  [0, 25, 50, 75, 100].forEach(v => {
+    x.beginPath(); x.moveTo(L, Y(v)); x.lineTo(W - R, Y(v)); x.stroke();
+    x.fillText(v + "%", 2, Y(v) + 4);
+  });
+  [0, 6, 12, 18, 24].forEach(h => x.fillText(h + ":00", X(t0 + h * 36e5) - 12, H - 6));
+  if (!pts.length){ x.fillText("今日尚無資料", W / 2 - 30, H / 2); return; }
+  x.strokeStyle = "#60a5fa"; x.lineWidth = 2; x.beginPath();
+  pts.forEach((p, i) => i ? x.lineTo(X(p.t), Y(p.b)) : x.moveTo(X(p.t), Y(p.b)));
+  x.stroke();
+  pts.forEach(p => {
+    x.fillStyle = p.c ? "#22c55e" : "#60a5fa";
+    x.beginPath(); x.arc(X(p.t), Y(p.b), 3, 0, 7); x.fill();
+  });
+}
+
 load(); setInterval(load, 60000);
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+let lock = null;
+async function keepAwake(){ try{ lock = await navigator.wakeLock.request("screen"); }catch(e){} }
+keepAwake();
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") keepAwake(); });
 </script>
 </body>
 </html>
