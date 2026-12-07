@@ -5,49 +5,53 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>iPad 電量監控</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0f172a">
+<meta name="theme-color" content="#f5f6f8">
 <style>
-  :root{--bg:#0f172a;--card:#1e293b;--text:#e2e8f0;--sub:#94a3b8}
+  :root{--bg:#f5f6f8;--card:#ffffff;--text:#1f2937;--sub:#6b7280;--line:#e5e7eb;--blue:#2563eb}
   *{box-sizing:border-box}
   html{font-size:18px}
-  body{margin:0;height:100vh;overflow:hidden;display:flex;flex-direction:column;padding:.8rem 1.1rem;background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif}
-  .head{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;flex:none}
-  h1{margin:0;font-size:1.4rem}
-  .sub{color:var(--sub);font-size:.75rem;margin-top:.15rem}
-  .summary{display:flex;flex-wrap:wrap;gap:.5rem}
-  .pill{background:var(--card);padding:.3rem .8rem;border-radius:999px;font-size:.8rem}
-  .pill b{margin-left:.3rem}
-  #sections{flex:1;min-height:0;overflow:hidden;display:grid;grid-template-columns:repeat(auto-fill,minmax(10.5rem,1fr));gap:.6rem;align-content:start;margin-top:.4rem}
-  h2{grid-column:1/-1;margin:.5rem 0 0;font-size:1rem;display:flex;align-items:center;gap:.5rem}
-  h2 small{color:var(--sub);font-weight:400;font-size:.75rem}
-  .empty{grid-column:1/-1;color:var(--sub);font-size:.85rem}
-  .card{cursor:pointer;background:var(--card);border-radius:.7rem;padding:.65rem .8rem;border-top:.28rem solid var(--c);box-shadow:0 2px 8px rgba(0,0,0,.25)}
-  .top{display:flex;justify-content:space-between;align-items:center}
-  .id{font-size:.7rem;color:var(--sub);letter-spacing:.04rem}
-  .name{font-weight:600;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .pct{font-size:1.9rem;font-weight:700;margin:.2rem 0 .3rem;color:var(--c);line-height:1.1}
-  .bar{height:.4rem;background:#334155;border-radius:.2rem;overflow:hidden}
-  .bar i{display:block;height:100%;width:var(--w);background:var(--c)}
-  .eta{font-size:.7rem;color:#93c5fd;margin-top:.3rem;min-height:.9rem}
-  .meta{display:flex;justify-content:space-between;margin-top:.2rem;font-size:.68rem;color:var(--sub)}
+  body{margin:0;height:100vh;overflow:hidden;display:flex;flex-direction:column;padding:.6rem .9rem;background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif}
+  .head{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;flex:none;padding-bottom:.4rem;border-bottom:1px solid var(--line)}
+  h1{margin:0;font-size:1.1rem;font-weight:600;letter-spacing:.02rem}
+  .sub{color:var(--sub);font-size:.62rem;margin-top:.1rem}
+  .sub.err{color:#dc2626;font-size:.8rem}
+  .summary{display:flex;flex-wrap:wrap;gap:.9rem;font-size:.7rem;color:var(--sub)}
+  .pill b{margin-left:.25rem;font-size:.9rem;font-weight:600}
+  #sections{flex:1;min-height:0;overflow:hidden;display:grid;grid-template-columns:repeat(auto-fill,minmax(8.6rem,1fr));gap:.45rem;align-content:start;margin-top:.1rem}
+  h2{grid-column:1/-1;margin:.5rem 0 .05rem;font-size:.8rem;font-weight:600;display:flex;align-items:baseline;gap:.5rem;color:var(--text)}
+  h2 small{color:var(--sub);font-weight:400;font-size:.62rem}
+  .empty{grid-column:1/-1;color:var(--sub);font-size:.72rem}
+  .card{cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:.55rem;padding:.4rem .55rem;min-width:0;transition:border-color .15s}
+  .card:hover{border-color:#cbd5e1}
+  .card.nz{border-color:#fecaca;background:#fffafa}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:.3rem;font-size:.7rem}
+  .name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .name i{font-style:normal;color:var(--sub);font-weight:400;margin-right:.25rem}
+  .row{display:flex;align-items:baseline;justify-content:space-between;gap:.3rem;margin:.1rem 0 .25rem}
+  .pct{font-size:1.5rem;font-weight:600;color:var(--c);line-height:1.1}
+  .eta{font-size:.7rem;font-weight:600;color:var(--blue);text-align:right;white-space:nowrap}
+  .eta.dim{color:var(--sub);font-weight:400}
+  .bar{height:.22rem;background:#eef0f3;border-radius:.2rem;overflow:hidden}
+  .bar i{display:block;height:100%;width:var(--w);background:var(--c);border-radius:.2rem}
+  .meta{display:flex;justify-content:space-between;margin-top:.25rem;font-size:.6rem;color:var(--sub)}
   .off{opacity:.55}
 
-  #modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:10;font-size:16px}
-  .box{background:var(--card);width:94vw;height:90vh;margin:5vh auto;border-radius:16px;padding:18px 22px;position:relative;overflow:hidden}
+  #modal{display:none;position:fixed;inset:0;background:rgba(15,23,42,.4);z-index:10;font-size:16px}
+  .box{background:#fff;width:94vw;height:90vh;margin:5vh auto;border-radius:14px;padding:18px 22px;position:relative;overflow:hidden;border:1px solid var(--line)}
   .x{position:absolute;right:16px;top:8px;font-size:30px;cursor:pointer;color:var(--sub);z-index:2}
   #mbody{display:grid;grid-template-columns:1fr 1fr;gap:20px;height:100%}
-  #mbody h3{margin:0 0 6px;font-size:20px}
+  #mbody h3{margin:0 0 6px;font-size:20px;font-weight:600}
   #mbody h3 small{color:var(--sub);font-weight:400;font-size:13px}
   .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 12px}
-  .stat{background:#0f172a;border-radius:10px;padding:8px 12px;font-size:12px;color:var(--sub)}
-  .stat b{display:block;font-size:17px;color:var(--text);margin-top:2px}
+  .stat{background:#f3f4f6;border-radius:10px;padding:8px 12px;font-size:12px;color:var(--sub)}
+  .stat b{display:block;font-size:17px;color:var(--text);margin-top:2px;font-weight:600}
   .lbl{color:var(--sub);font-size:12px;margin:4px 0}
-  canvas{width:100%;height:36vh;background:#0f172a;border-radius:10px}
+  canvas{width:100%;height:36vh;background:#f9fafb;border:1px solid var(--line);border-radius:10px}
   .r{display:flex;flex-direction:column;min-height:0}
   .tbl{flex:1;overflow:auto;min-height:0}
   table{width:100%;border-collapse:collapse;font-size:13px}
-  th,td{padding:6px 8px;text-align:left;border-bottom:1px solid #334155}
-  th{color:var(--sub);font-weight:500;position:sticky;top:0;background:var(--card)}
+  th,td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--line)}
+  th{color:var(--sub);font-weight:500;position:sticky;top:0;background:#fff}
 
   #rot{display:none;position:fixed;inset:0;background:var(--bg);z-index:99;align-items:center;justify-content:center;font-size:22px;text-align:center}
   @media (orientation:portrait){#rot{display:flex}}
@@ -56,7 +60,7 @@
 <body>
 <div class="head">
   <div>
-    <h1>📱 iPad 電量監控</h1>
+    <h1>iPad 電量監控</h1>
     <div class="sub" id="updated">載入中…</div>
   </div>
   <div class="summary" id="summary"></div>
@@ -71,108 +75,168 @@
 
 <script>
 const API = "https://script.google.com/macros/s/AKfycbznJzBd9bnYg3bwgAkBS7ptpTm0vkh10XcwHFbzHCNckanUHeWbi-WCCR6A5GS1ioYvyw/exec";
-const SLOTS = [];
 const STALE_MIN = 120;
-const NEED_CHARGE = 30;
+const NEED_BELOW = 50;
+const CHARGE_UNTIL = 80;
+const FORCE_START = 8 * 60 + 30;
+const FORCE_END = 9 * 60;
+const FORCE_COUNT = 5;
 let MAP = {};
+let FORCED = new Set();
 
 const isChg = v => v === true || String(v).toUpperCase() === "TRUE";
 const fmtDur = m => m >= 60 ? `${Math.floor(m / 60)} 小時 ${Math.round(m % 60)} 分` : `${Math.round(m)} 分`;
+const fmtShort = m => m >= 60 ? `${Math.floor(m / 60)}時${Math.round(m % 60)}分` : `${Math.max(1, Math.round(m))}分`;
+
+function inForceWindow(){
+  const n = new Date();
+  const m = n.getHours() * 60 + n.getMinutes();
+  return m >= FORCE_START && m < FORCE_END;
+}
 
 function ago(m){
   if (m < 1) return "剛剛";
-  if (m < 60) return m + " 分鐘前";
-  if (m < 1440) return Math.floor(m / 60) + " 小時前";
-  return Math.floor(m / 1440) + " 天前";
+  if (m < 60) return m + "分前";
+  if (m < 1440) return Math.floor(m / 60) + "小時前";
+  return Math.floor(m / 1440) + "天前";
+}
+
+function etaLeft(d){
+  if (!isChg(d.charging)) return null;
+  const b = Number(d.battery);
+  if (b >= 100) return {txt:"已充滿"};
+  if (d.sBat === "" || d.sBat === undefined || !d.sTime) return {txt:"計算中"};
+  const mins = (Date.now() - new Date(d.sTime)) / 60000;
+  const gain = b - Number(d.sBat);
+  if (mins < 10 || gain < 2) return {txt:"計算中"};
+  const left = (100 - b) / (gain / mins);
+  if (left > 1440) return {txt:"充電過慢"};
+  return {txt:"", left};
 }
 
 function etaText(d){
-  if (!isChg(d.charging)) return "";
-  const b = Number(d.battery);
-  if (b >= 100) return "已充滿";
-  if (d.sBat === "" || d.sBat === undefined || !d.sTime) return "計算中";
-  const mins = (Date.now() - new Date(d.sTime)) / 60000;
-  const gain = b - Number(d.sBat);
-  if (mins < 10 || gain < 2) return "計算中";
-  const left = (100 - b) / (gain / mins);
-  if (left > 1440) return "充電速度過慢";
-  return "預計還需 " + fmtDur(left);
+  const e = etaLeft(d);
+  if (!e) return "";
+  return e.left ? "預計還需 " + fmtDur(e.left) : e.txt;
+}
+
+function etaCard(d){
+  const e = etaLeft(d);
+  if (!e) return "";
+  if (e.left) return `<span class="eta">⏱ ${fmtShort(e.left)}</span>`;
+  return `<span class="eta ${e.txt === "已充滿" ? "" : "dim"}">${e.txt}</span>`;
 }
 
 function status(d){
   const m = (Date.now() - new Date(d.time)) / 60000;
   if (m > STALE_MIN) return "stale";
   if (isChg(d.charging)) return "charging";
-  return Number(d.battery) < NEED_CHARGE ? "need" : "ok";
+  return Number(d.battery) <= NEED_BELOW ? "need" : "ok";
 }
 
-function card(id, d){
-  if (!d) return `<div class="card off" style="--c:#64748b">
-    <div class="top"><span class="id">${id}</span></div>
-    <div class="name">—</div><div class="pct">--</div>
-    <div class="bar"><i style="--w:0%"></i></div>
-    <div class="meta"><span>未回報</span></div></div>`;
+function needZone(d){
+  if (status(d) === "stale") return false;
+  if (FORCED.has(String(d.id))) return true;
+  const b = Number(d.battery);
+  return isChg(d.charging) ? b < CHARGE_UNTIL : b <= NEED_BELOW;
+}
+
+function card(d){
   const b = Number(d.battery);
   const m = Math.round((Date.now() - new Date(d.time)) / 60000);
   const st = status(d);
-  const c = st === "stale" ? "#64748b" : b < 20 ? "#ef4444" : b < 50 ? "#f59e0b" : "#22c55e";
-  return `<div class="card ${st === "stale" ? "off" : ""}" data-id="${d.id}" style="--c:${c}">
-    <div class="top"><span class="id">${d.id}</span><span>${isChg(d.charging) ? "⚡" : ""}</span></div>
-    <div class="name">${d.name || d.id}</div>
-    <div class="pct">${b}%</div>
-    <div class="bar"><i style="--w:${b}%"></i></div>
-    <div class="eta">${st === "stale" ? "" : etaText(d)}</div>
-    <div class="meta"><span>${st === "stale" ? "⚠ 久未回報" : st === "need" ? "需要充電" : "正常"}</span><span>${ago(m)}</span></div></div>`;
-}
-
-function section(title, hint, list, emptyMsg){
-  if (!list.length && !emptyMsg) return "";
-  return `<h2>${title} <small>${hint}</small></h2>` +
-    (list.length ? list.join("") : `<div class="empty">${emptyMsg}</div>`);
+  const c = st === "stale" ? "#9ca3af" : b < 20 ? "#dc2626" : b < 50 ? "#d97706" : "#16a34a";
+  const label = st === "stale" ? "⚠ 久未回報" : st === "need" ? "需要充電" : st === "charging" ? "充電中" : "正常";
+  const nm = d.name && String(d.name) !== String(d.id) ? d.name : "";
+  const cls = (st === "stale" ? "off " : "") + (needZone(d) ? "nz" : "");
+  return `<div class="card ${cls}" data-id="${d.id}" style="--c:${c}">
+    <div class="top"><span class="name"><i>${d.id}</i>${nm}</span><span>${isChg(d.charging) ? "⚡" : ""}</span></div>
+    <div class="row"><span class="pct">${b}%</span>${st === "stale" ? "" : etaCard(d)}</div>
+    <div class="bar"><i style="--w:${Math.max(0, Math.min(100, b))}%"></i></div>
+    <div class="meta"><span>${label}</span><span>${ago(m)}</span></div></div>`;
 }
 
 function fit(){
   const el = document.getElementById("sections");
-  let fs = 22;
-  do { document.documentElement.style.fontSize = fs + "px"; fs -= 0.5; }
-  while (el.scrollHeight > el.clientHeight + 1 && fs >= 8);
+  const root = document.documentElement;
+  const ok = () =>
+    el.scrollHeight <= el.clientHeight + 1 &&
+    el.scrollWidth  <= el.clientWidth  + 1;
+
+  let lo = 3, hi = 30;
+  for (let i = 0; i < 12; i++){
+    const mid = (lo + hi) / 2;
+    root.style.fontSize = mid + "px";
+    if (ok()) lo = mid; else hi = mid;
+  }
+  root.style.fontSize = lo + "px";
+
+  let guard = 0;
+  while (!ok() && lo > 2 && guard++ < 40){
+    lo -= 0.25;
+    root.style.fontSize = lo + "px";
+  }
 }
 
 async function load(){
+  const info = document.getElementById("updated");
   try{
-    const data = (await (await fetch(API)).json())
-      .filter(d => d.id && d.battery !== undefined && d.battery !== "");
+    const res = await fetch(API);
+    const raw = await res.json();
+    if (!Array.isArray(raw)) throw new Error("資料格式不正確：" + JSON.stringify(raw).slice(0, 120));
+
+    const data = raw.filter(d => d.id !== "" && d.id !== undefined && d.battery !== "" && d.battery !== undefined && d.time);
+    data.forEach(d => {
+      if ((Date.now() - new Date(d.time)) / 60000 > STALE_MIN) {
+        d.charging = false;
+        d.sBat = "";
+        d.sTime = "";
+      }
+    });
     MAP = {};
     data.forEach(d => MAP[String(d.id)] = d);
-    const ids = [...new Set([...SLOTS, ...Object.keys(MAP)])]
-      .sort((a, b) => a.localeCompare(b, "zh-Hant", {numeric:true}));
 
-    const g = {need:[], charging:[], ok:[], stale:[]};
-    ids.forEach(id => {
-      const d = MAP[id];
-      g[d ? status(d) : "stale"].push(card(id, d));
-    });
+    const forceOn = inForceWindow();
+    FORCED = forceOn
+      ? new Set(data.filter(d => status(d) !== "stale")
+          .sort((a, b) => Number(a.battery) - Number(b.battery))
+          .slice(0, FORCE_COUNT)
+          .map(d => String(d.id)))
+      : new Set();
+
+    const need = data.filter(needZone)
+      .sort((a, b) => Number(a.battery) - Number(b.battery));
+    const normal = data.filter(d => !needZone(d))
+      .sort((a, b) => String(a.id).localeCompare(String(b.id), "zh-Hant", {numeric:true}));
+
+    const rule = forceOn
+      ? `8:30–9:00：電量最低的 ${FORCE_COUNT} 部固定在此`
+      : `未充電 ≤${NEED_BELOW}%，或充電中未達 ${CHARGE_UNTIL}%・電量低的在前`;
 
     document.getElementById("sections").innerHTML =
-      section("🔴 需要充電", `未充電且低於 ${NEED_CHARGE}%`, g.need, "目前沒有需要充電的 iPad ✅") +
-      section("⚡ 充電中", "", g.charging, "") +
-      section("🟢 電量正常", "", g.ok, "") +
-      section("⚪ 未回報", `超過 ${STALE_MIN} 分鐘`, g.stale, "");
+      `<h2>需要充電 <small>${rule}</small></h2>` +
+      (need.length ? need.map(card).join("") : `<div class="empty">目前沒有需要充電的 iPad ✅</div>`) +
+      `<h2>正常</h2>` +
+      (normal.length ? normal.map(card).join("") : `<div class="empty">—</div>`);
 
+    const charging = data.filter(d => status(d) === "charging").length;
+    const stale = data.filter(d => status(d) === "stale").length;
     document.getElementById("summary").innerHTML =
-      `<div class="pill">總數<b>${ids.length}</b></div>
-       <div class="pill">需要充電<b style="color:#ef4444">${g.need.length}</b></div>
-       <div class="pill">充電中<b style="color:#93c5fd">${g.charging.length}</b></div>
-       <div class="pill">正常<b style="color:#22c55e">${g.ok.length}</b></div>
-       <div class="pill">未回報<b style="color:#94a3b8">${g.stale.length}</b></div>`;
-    document.getElementById("updated").textContent =
-      "最後更新 " + new Date().toLocaleTimeString("zh-TW") + "・每分鐘自動刷新・點卡片看詳情";
+      `<span class="pill">總數<b style="color:#1f2937">${data.length}</b></span>
+       <span class="pill">需要充電<b style="color:#dc2626">${need.length}</b></span>
+       <span class="pill">充電中<b style="color:#2563eb">${charging}</b></span>
+       <span class="pill">未回報<b style="color:#9ca3af">${stale}</b></span>`;
+
+    info.className = "sub";
+    info.textContent = "最後更新 " + new Date().toLocaleTimeString("zh-TW") + "・每分鐘自動刷新・點卡片看詳情";
     fit();
   }catch(e){
-    document.getElementById("updated").textContent = "讀取失敗：" + e.message;
+    info.className = "sub err";
+    info.textContent = "讀取失敗：" + e.message;
   }
 }
 window.addEventListener("resize", fit);
+window.addEventListener("orientationchange", () => setTimeout(fit, 300));
 
 const modal = document.getElementById("modal");
 document.getElementById("sections").addEventListener("click", e => {
@@ -190,6 +254,7 @@ async function openDetail(id){
   let hist = [];
   try{
     hist = await (await fetch(`${API}?action=history&id=${encodeURIComponent(id)}&days=7`)).json();
+    if (!Array.isArray(hist)) hist = [];
   }catch(e){ body.innerHTML = "讀取歷史失敗：" + e.message; return; }
   hist = hist.map(r => ({t:new Date(r.time).getTime(), b:Number(r.battery), c:isChg(r.charging)}))
              .sort((a, b) => a.t - b.t);
@@ -232,18 +297,18 @@ function drawChart(cv, pts, t0){
   const L = 36, R = 12, T = 10, B = 24;
   const X = t => L + (t - t0) / 864e5 * (W - L - R);
   const Y = v => T + (100 - v) / 100 * (H - T - B);
-  x.font = "11px sans-serif"; x.fillStyle = "#94a3b8"; x.strokeStyle = "#334155";
+  x.font = "11px sans-serif"; x.fillStyle = "#6b7280"; x.strokeStyle = "#e5e7eb";
   [0, 25, 50, 75, 100].forEach(v => {
     x.beginPath(); x.moveTo(L, Y(v)); x.lineTo(W - R, Y(v)); x.stroke();
     x.fillText(v + "%", 2, Y(v) + 4);
   });
   [0, 6, 12, 18, 24].forEach(h => x.fillText(h + ":00", X(t0 + h * 36e5) - 12, H - 6));
   if (!pts.length){ x.fillText("今日尚無資料", W / 2 - 30, H / 2); return; }
-  x.strokeStyle = "#60a5fa"; x.lineWidth = 2; x.beginPath();
+  x.strokeStyle = "#2563eb"; x.lineWidth = 2; x.beginPath();
   pts.forEach((p, i) => i ? x.lineTo(X(p.t), Y(p.b)) : x.moveTo(X(p.t), Y(p.b)));
   x.stroke();
   pts.forEach(p => {
-    x.fillStyle = p.c ? "#22c55e" : "#60a5fa";
+    x.fillStyle = p.c ? "#16a34a" : "#2563eb";
     x.beginPath(); x.arc(X(p.t), Y(p.b), 3, 0, 7); x.fill();
   });
 }
