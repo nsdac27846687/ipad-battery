@@ -10,7 +10,7 @@
   :root{--bg:#f5f6f8;--card:#ffffff;--text:#1f2937;--sub:#6b7280;--line:#e5e7eb;--blue:#2563eb}
   *{box-sizing:border-box}
   html{font-size:18px}
-  body{margin:0;height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;padding:.6rem .9rem;background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif}
+  body{margin:0;height:100vh;overflow:hidden;display:flex;flex-direction:column;padding:.6rem .9rem;background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif}
   .head{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;flex:none;padding-bottom:.4rem;border-bottom:1px solid var(--line)}
   h1{margin:0;font-size:1.1rem;font-weight:600;letter-spacing:.02rem}
   .sub{color:var(--sub);font-size:.62rem;margin-top:.1rem}
@@ -160,7 +160,7 @@ function fit(){
   const el = document.getElementById("sections");
   const root = document.documentElement;
   const ok = () =>
-    el.scrollHeight <= el.clientHeight - 6 &&
+    el.scrollHeight <= el.clientHeight + 1 &&
     el.scrollWidth  <= el.clientWidth  + 1;
 
   let lo = 3, hi = 30;
@@ -172,7 +172,7 @@ function fit(){
   root.style.fontSize = lo + "px";
 
   let guard = 0;
-  while (!ok() && lo > 2 && guard++ < 60){
+  while (!ok() && lo > 2 && guard++ < 40){
     lo -= 0.25;
     root.style.fontSize = lo + "px";
   }
@@ -230,7 +230,6 @@ async function load(){
     info.className = "sub";
     info.textContent = "最後更新 " + new Date().toLocaleTimeString("zh-TW") + "・每分鐘自動刷新・點卡片看詳情";
     fit();
-    setTimeout(fit, 400);
   }catch(e){
     info.className = "sub err";
     info.textContent = "讀取失敗：" + e.message;
@@ -238,8 +237,6 @@ async function load(){
 }
 window.addEventListener("resize", fit);
 window.addEventListener("orientationchange", () => setTimeout(fit, 300));
-window.addEventListener("load", () => setTimeout(fit, 300));
-if (window.visualViewport) window.visualViewport.addEventListener("resize", fit);
 
 const modal = document.getElementById("modal");
 document.getElementById("sections").addEventListener("click", e => {
