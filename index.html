@@ -3,20 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
 <title>iPad 電量監控</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#f5f6f8">
 <style>
-  :root{--bg:#f5f6f8;--card:#ffffff;--text:#1f2937;--sub:#6b7280;--line:#e5e7eb;--blue:#2563eb}
+  :root{--bg:#f5f6f8;--card:#ffffff;--text:#1f2937;--sub:#6b7280;--line:#e5e7eb;--blue:#2563eb;color-scheme:light}
   *{box-sizing:border-box}
   html{font-size:18px}
-  body{margin:0;height:100vh;overflow:hidden;display:flex;flex-direction:column;padding:.6rem .9rem;background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif}
+  body{margin:0;height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;padding:.6rem .9rem;background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif}
   .head{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;flex:none;padding-bottom:.4rem;border-bottom:1px solid var(--line)}
   h1{margin:0;font-size:1.1rem;font-weight:600;letter-spacing:.02rem}
   .sub{color:var(--sub);font-size:.62rem;margin-top:.1rem}
   .sub.err{color:#dc2626;font-size:.8rem}
+  .right{display:flex;align-items:center;gap:.9rem}
   .summary{display:flex;flex-wrap:wrap;gap:.9rem;font-size:.7rem;color:var(--sub)}
   .pill b{margin-left:.25rem;font-size:.9rem;font-weight:600}
+  #fs{border:1px solid var(--line);background:#fff;border-radius:.4rem;font-size:.9rem;line-height:1;padding:.25rem .45rem;cursor:pointer;color:var(--sub)}
+  @media (display-mode:standalone),(display-mode:fullscreen){#fs{display:none}}
 
   #sections{flex:1;min-height:0;overflow:hidden;display:flex;gap:.6rem;margin-top:.5rem}
   .zone{min-width:11rem;min-height:0;overflow:hidden;border:1px solid var(--line);border-radius:.7rem;padding:.5rem .55rem;display:flex;flex-direction:column}
@@ -26,8 +30,7 @@
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.2rem,1fr));gap:.45rem;align-content:start;flex:1;min-height:0}
   .empty{grid-column:1/-1;color:var(--sub);font-size:.72rem}
 
-  .card{cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:.55rem;padding:.4rem .55rem;min-width:0;transition:border-color .15s}
-  .card:hover{border-color:#cbd5e1}
+  .card{cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:.55rem;padding:.4rem .55rem;min-width:0}
   .top{display:flex;justify-content:space-between;align-items:center;gap:.3rem;font-size:.7rem}
   .name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .name i{font-style:normal;color:var(--sub);font-weight:400;margin-right:.25rem}
@@ -41,7 +44,7 @@
   .off{opacity:.55}
 
   #modal{display:none;position:fixed;inset:0;background:rgba(15,23,42,.4);z-index:10;font-size:16px}
-  .box{background:#fff;width:94vw;height:90vh;margin:5vh auto;border-radius:14px;padding:18px 22px;position:relative;overflow:hidden;border:1px solid var(--line)}
+  .box{background:#fff;width:94vw;height:90vh;height:90dvh;margin:5vh auto;border-radius:14px;padding:18px 22px;position:relative;overflow:hidden;border:1px solid var(--line)}
   .x{position:absolute;right:16px;top:8px;font-size:30px;cursor:pointer;color:var(--sub);z-index:2}
   #mbody{display:grid;grid-template-columns:1fr 1fr;gap:20px;height:100%}
   #mbody h3{margin:0 0 6px;font-size:20px;font-weight:600}
@@ -67,7 +70,10 @@
     <h1>iPad 電量監控</h1>
     <div class="sub" id="updated">載入中…</div>
   </div>
-  <div class="summary" id="summary"></div>
+  <div class="right">
+    <div class="summary" id="summary"></div>
+    <button id="fs" title="全螢幕">⛶</button>
+  </div>
 </div>
 <div id="sections"></div>
 
@@ -172,10 +178,11 @@ function fit(){
     root.style.fontSize = mid + "px";
     if (ok()) lo = mid; else hi = mid;
   }
+  lo = lo * 0.97;
   root.style.fontSize = lo + "px";
 
   let guard = 0;
-  while (!ok() && lo > 2 && guard++ < 40){
+  while (!ok() && lo > 2 && guard++ < 60){
     lo -= 0.25;
     root.style.fontSize = lo + "px";
   }
@@ -237,6 +244,7 @@ async function load(){
     info.className = "sub";
     info.textContent = "最後更新 " + new Date().toLocaleTimeString("zh-TW") + "・每分鐘自動刷新・點卡片看詳情";
     fit();
+    setTimeout(fit, 400);
   }catch(e){
     info.className = "sub err";
     info.textContent = "讀取失敗：" + e.message;
@@ -244,6 +252,16 @@ async function load(){
 }
 window.addEventListener("resize", fit);
 window.addEventListener("orientationchange", () => setTimeout(fit, 300));
+window.addEventListener("load", () => setTimeout(fit, 300));
+if (window.visualViewport) window.visualViewport.addEventListener("resize", fit);
+document.addEventListener("fullscreenchange", () => setTimeout(fit, 300));
+document.addEventListener("webkitfullscreenchange", () => setTimeout(fit, 300));
+
+document.getElementById("fs").onclick = () => {
+  const el = document.documentElement;
+  const req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (req) req.call(el).catch(() => {});
+};
 
 const modal = document.getElementById("modal");
 document.getElementById("sections").addEventListener("click", e => {
