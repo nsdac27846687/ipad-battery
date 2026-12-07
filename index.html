@@ -5,52 +5,53 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>iPad 電量監控</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0f172a">
+<meta name="theme-color" content="#f5f6f8">
 <style>
-  :root{--bg:#0f172a;--card:#1e293b;--text:#e2e8f0;--sub:#94a3b8}
+  :root{--bg:#f5f6f8;--card:#ffffff;--text:#1f2937;--sub:#6b7280;--line:#e5e7eb;--blue:#2563eb}
   *{box-sizing:border-box}
   html{font-size:18px}
-  body{margin:0;height:100vh;overflow:hidden;display:flex;flex-direction:column;padding:.5rem .8rem;background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif}
-  .head{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;flex:none}
-  h1{margin:0;font-size:1.15rem}
-  .sub{color:var(--sub);font-size:.65rem;margin-top:.1rem}
-  .sub.err{color:#fca5a5;font-size:.8rem}
-  .summary{display:flex;flex-wrap:wrap;gap:.35rem}
-  .pill{background:var(--card);padding:.2rem .6rem;border-radius:999px;font-size:.7rem}
-  .pill b{margin-left:.25rem}
-  #sections{flex:1;min-height:0;overflow:hidden;display:grid;grid-template-columns:repeat(auto-fill,minmax(8.6rem,1fr));gap:.4rem;align-content:start;margin-top:.2rem}
-  h2{grid-column:1/-1;margin:.3rem 0 0;font-size:.85rem;display:flex;align-items:center;gap:.4rem}
-  h2 small{color:var(--sub);font-weight:400;font-size:.65rem}
-  .empty{grid-column:1/-1;color:var(--sub);font-size:.75rem}
-  .card{cursor:pointer;background:var(--card);border-radius:.5rem;padding:.35rem .5rem;border-top:.2rem solid var(--c);box-shadow:0 1px 5px rgba(0,0,0,.25);min-width:0}
-  .top{display:flex;justify-content:space-between;align-items:center;gap:.3rem;font-size:.72rem}
+  body{margin:0;height:100vh;overflow:hidden;display:flex;flex-direction:column;padding:.6rem .9rem;background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif}
+  .head{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;flex:none;padding-bottom:.4rem;border-bottom:1px solid var(--line)}
+  h1{margin:0;font-size:1.1rem;font-weight:600;letter-spacing:.02rem}
+  .sub{color:var(--sub);font-size:.62rem;margin-top:.1rem}
+  .sub.err{color:#dc2626;font-size:.8rem}
+  .summary{display:flex;flex-wrap:wrap;gap:.9rem;font-size:.7rem;color:var(--sub)}
+  .pill b{margin-left:.25rem;font-size:.9rem;font-weight:600}
+  #sections{flex:1;min-height:0;overflow:hidden;display:grid;grid-template-columns:repeat(auto-fill,minmax(8.6rem,1fr));gap:.45rem;align-content:start;margin-top:.1rem}
+  h2{grid-column:1/-1;margin:.5rem 0 .05rem;font-size:.8rem;font-weight:600;display:flex;align-items:baseline;gap:.5rem;color:var(--text)}
+  h2 small{color:var(--sub);font-weight:400;font-size:.62rem}
+  .empty{grid-column:1/-1;color:var(--sub);font-size:.72rem}
+  .card{cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:.55rem;padding:.4rem .55rem;min-width:0;transition:border-color .15s}
+  .card:hover{border-color:#cbd5e1}
+  .card.nz{border-color:#fecaca;background:#fffafa}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:.3rem;font-size:.7rem}
   .name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .name i{font-style:normal;color:var(--sub);font-weight:400;margin-right:.25rem}
-  .row{display:flex;align-items:baseline;justify-content:space-between;gap:.3rem;margin:.1rem 0 .2rem}
-  .pct{font-size:1.5rem;font-weight:700;color:var(--c);line-height:1.1}
-  .eta{font-size:.72rem;font-weight:600;color:#93c5fd;text-align:right;white-space:nowrap}
+  .row{display:flex;align-items:baseline;justify-content:space-between;gap:.3rem;margin:.1rem 0 .25rem}
+  .pct{font-size:1.5rem;font-weight:600;color:var(--c);line-height:1.1}
+  .eta{font-size:.7rem;font-weight:600;color:var(--blue);text-align:right;white-space:nowrap}
   .eta.dim{color:var(--sub);font-weight:400}
-  .bar{height:.3rem;background:#334155;border-radius:.2rem;overflow:hidden}
-  .bar i{display:block;height:100%;width:var(--w);background:var(--c)}
-  .meta{display:flex;justify-content:space-between;margin-top:.2rem;font-size:.62rem;color:var(--sub)}
+  .bar{height:.22rem;background:#eef0f3;border-radius:.2rem;overflow:hidden}
+  .bar i{display:block;height:100%;width:var(--w);background:var(--c);border-radius:.2rem}
+  .meta{display:flex;justify-content:space-between;margin-top:.25rem;font-size:.6rem;color:var(--sub)}
   .off{opacity:.55}
 
-  #modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:10;font-size:16px}
-  .box{background:var(--card);width:94vw;height:90vh;margin:5vh auto;border-radius:16px;padding:18px 22px;position:relative;overflow:hidden}
+  #modal{display:none;position:fixed;inset:0;background:rgba(15,23,42,.4);z-index:10;font-size:16px}
+  .box{background:#fff;width:94vw;height:90vh;margin:5vh auto;border-radius:14px;padding:18px 22px;position:relative;overflow:hidden;border:1px solid var(--line)}
   .x{position:absolute;right:16px;top:8px;font-size:30px;cursor:pointer;color:var(--sub);z-index:2}
   #mbody{display:grid;grid-template-columns:1fr 1fr;gap:20px;height:100%}
-  #mbody h3{margin:0 0 6px;font-size:20px}
+  #mbody h3{margin:0 0 6px;font-size:20px;font-weight:600}
   #mbody h3 small{color:var(--sub);font-weight:400;font-size:13px}
   .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 12px}
-  .stat{background:#0f172a;border-radius:10px;padding:8px 12px;font-size:12px;color:var(--sub)}
-  .stat b{display:block;font-size:17px;color:var(--text);margin-top:2px}
+  .stat{background:#f3f4f6;border-radius:10px;padding:8px 12px;font-size:12px;color:var(--sub)}
+  .stat b{display:block;font-size:17px;color:var(--text);margin-top:2px;font-weight:600}
   .lbl{color:var(--sub);font-size:12px;margin:4px 0}
-  canvas{width:100%;height:36vh;background:#0f172a;border-radius:10px}
+  canvas{width:100%;height:36vh;background:#f9fafb;border:1px solid var(--line);border-radius:10px}
   .r{display:flex;flex-direction:column;min-height:0}
   .tbl{flex:1;overflow:auto;min-height:0}
   table{width:100%;border-collapse:collapse;font-size:13px}
-  th,td{padding:6px 8px;text-align:left;border-bottom:1px solid #334155}
-  th{color:var(--sub);font-weight:500;position:sticky;top:0;background:var(--card)}
+  th,td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--line)}
+  th{color:var(--sub);font-weight:500;position:sticky;top:0;background:#fff}
 
   #rot{display:none;position:fixed;inset:0;background:var(--bg);z-index:99;align-items:center;justify-content:center;font-size:22px;text-align:center}
   @media (orientation:portrait){#rot{display:flex}}
@@ -59,7 +60,7 @@
 <body>
 <div class="head">
   <div>
-    <h1>📱 iPad 電量監控</h1>
+    <h1>iPad 電量監控</h1>
     <div class="sub" id="updated">載入中…</div>
   </div>
   <div class="summary" id="summary"></div>
@@ -144,10 +145,11 @@ function card(d){
   const b = Number(d.battery);
   const m = Math.round((Date.now() - new Date(d.time)) / 60000);
   const st = status(d);
-  const c = st === "stale" ? "#64748b" : b < 20 ? "#ef4444" : b < 50 ? "#f59e0b" : "#22c55e";
+  const c = st === "stale" ? "#9ca3af" : b < 20 ? "#dc2626" : b < 50 ? "#d97706" : "#16a34a";
   const label = st === "stale" ? "⚠ 久未回報" : st === "need" ? "需要充電" : st === "charging" ? "充電中" : "正常";
   const nm = d.name && String(d.name) !== String(d.id) ? d.name : "";
-  return `<div class="card ${st === "stale" ? "off" : ""}" data-id="${d.id}" style="--c:${c}">
+  const cls = (st === "stale" ? "off " : "") + (needZone(d) ? "nz" : "");
+  return `<div class="card ${cls}" data-id="${d.id}" style="--c:${c}">
     <div class="top"><span class="name"><i>${d.id}</i>${nm}</span><span>${isChg(d.charging) ? "⚡" : ""}</span></div>
     <div class="row"><span class="pct">${b}%</span>${st === "stale" ? "" : etaCard(d)}</div>
     <div class="bar"><i style="--w:${Math.max(0, Math.min(100, b))}%"></i></div>
@@ -212,18 +214,18 @@ async function load(){
       : `未充電 ≤${NEED_BELOW}%，或充電中未達 ${CHARGE_UNTIL}%・電量低的在前`;
 
     document.getElementById("sections").innerHTML =
-      `<h2>🔴 需要充電 <small>${rule}</small></h2>` +
+      `<h2>需要充電 <small>${rule}</small></h2>` +
       (need.length ? need.map(card).join("") : `<div class="empty">目前沒有需要充電的 iPad ✅</div>`) +
-      `<h2>🟢 正常</h2>` +
+      `<h2>正常</h2>` +
       (normal.length ? normal.map(card).join("") : `<div class="empty">—</div>`);
 
     const charging = data.filter(d => status(d) === "charging").length;
     const stale = data.filter(d => status(d) === "stale").length;
     document.getElementById("summary").innerHTML =
-      `<div class="pill">總數<b>${data.length}</b></div>
-       <div class="pill">需要充電<b style="color:#ef4444">${need.length}</b></div>
-       <div class="pill">充電中<b style="color:#93c5fd">${charging}</b></div>
-       <div class="pill">未回報<b style="color:#94a3b8">${stale}</b></div>`;
+      `<span class="pill">總數<b style="color:#1f2937">${data.length}</b></span>
+       <span class="pill">需要充電<b style="color:#dc2626">${need.length}</b></span>
+       <span class="pill">充電中<b style="color:#2563eb">${charging}</b></span>
+       <span class="pill">未回報<b style="color:#9ca3af">${stale}</b></span>`;
 
     info.className = "sub";
     info.textContent = "最後更新 " + new Date().toLocaleTimeString("zh-TW") + "・每分鐘自動刷新・點卡片看詳情";
@@ -295,18 +297,18 @@ function drawChart(cv, pts, t0){
   const L = 36, R = 12, T = 10, B = 24;
   const X = t => L + (t - t0) / 864e5 * (W - L - R);
   const Y = v => T + (100 - v) / 100 * (H - T - B);
-  x.font = "11px sans-serif"; x.fillStyle = "#94a3b8"; x.strokeStyle = "#334155";
+  x.font = "11px sans-serif"; x.fillStyle = "#6b7280"; x.strokeStyle = "#e5e7eb";
   [0, 25, 50, 75, 100].forEach(v => {
     x.beginPath(); x.moveTo(L, Y(v)); x.lineTo(W - R, Y(v)); x.stroke();
     x.fillText(v + "%", 2, Y(v) + 4);
   });
   [0, 6, 12, 18, 24].forEach(h => x.fillText(h + ":00", X(t0 + h * 36e5) - 12, H - 6));
   if (!pts.length){ x.fillText("今日尚無資料", W / 2 - 30, H / 2); return; }
-  x.strokeStyle = "#60a5fa"; x.lineWidth = 2; x.beginPath();
+  x.strokeStyle = "#2563eb"; x.lineWidth = 2; x.beginPath();
   pts.forEach((p, i) => i ? x.lineTo(X(p.t), Y(p.b)) : x.moveTo(X(p.t), Y(p.b)));
   x.stroke();
   pts.forEach(p => {
-    x.fillStyle = p.c ? "#22c55e" : "#60a5fa";
+    x.fillStyle = p.c ? "#16a34a" : "#2563eb";
     x.beginPath(); x.arc(X(p.t), Y(p.b), 3, 0, 7); x.fill();
   });
 }
