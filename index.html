@@ -17,13 +17,17 @@
   .sub.err{color:#dc2626;font-size:.8rem}
   .summary{display:flex;flex-wrap:wrap;gap:.9rem;font-size:.7rem;color:var(--sub)}
   .pill b{margin-left:.25rem;font-size:.9rem;font-weight:600}
-  #sections{flex:1;min-height:0;overflow:hidden;display:grid;grid-template-columns:repeat(auto-fill,minmax(8.6rem,1fr));gap:.45rem;align-content:start;margin-top:.1rem}
-  h2{grid-column:1/-1;margin:.5rem 0 .05rem;font-size:.8rem;font-weight:600;display:flex;align-items:baseline;gap:.5rem;color:var(--text)}
-  h2 small{color:var(--sub);font-weight:400;font-size:.62rem}
+
+  #sections{flex:1;min-height:0;overflow:hidden;display:flex;gap:.6rem;margin-top:.5rem}
+  .zone{min-width:11rem;min-height:0;overflow:hidden;border:1px solid var(--line);border-radius:.7rem;padding:.5rem .55rem;display:flex;flex-direction:column}
+  .zone.need{background:#fff7f7;border-color:#fecaca}
+  h2{margin:0 0 .4rem;font-size:.85rem;font-weight:600;display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap;flex:none}
+  h2 small{color:var(--sub);font-weight:400;font-size:.6rem}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.2rem,1fr));gap:.45rem;align-content:start;flex:1;min-height:0}
   .empty{grid-column:1/-1;color:var(--sub);font-size:.72rem}
+
   .card{cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:.55rem;padding:.4rem .55rem;min-width:0;transition:border-color .15s}
   .card:hover{border-color:#cbd5e1}
-  .card.nz{border-color:#fecaca;background:#fffafa}
   .top{display:flex;justify-content:space-between;align-items:center;gap:.3rem;font-size:.7rem}
   .name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .name i{font-style:normal;color:var(--sub);font-weight:400;margin-right:.25rem}
@@ -148,8 +152,7 @@ function card(d){
   const c = st === "stale" ? "#9ca3af" : b < 20 ? "#dc2626" : b < 50 ? "#d97706" : "#16a34a";
   const label = st === "stale" ? "⚠ 久未回報" : st === "need" ? "需要充電" : st === "charging" ? "充電中" : "正常";
   const nm = d.name && String(d.name) !== String(d.id) ? d.name : "";
-  const cls = (st === "stale" ? "off " : "") + (needZone(d) ? "nz" : "");
-  return `<div class="card ${cls}" data-id="${d.id}" style="--c:${c}">
+  return `<div class="card ${st === "stale" ? "off" : ""}" data-id="${d.id}" style="--c:${c}">
     <div class="top"><span class="name"><i>${d.id}</i>${nm}</span><span>${isChg(d.charging) ? "⚡" : ""}</span></div>
     <div class="row"><span class="pct">${b}%</span>${st === "stale" ? "" : etaCard(d)}</div>
     <div class="bar"><i style="--w:${Math.max(0, Math.min(100, b))}%"></i></div>
@@ -157,11 +160,11 @@ function card(d){
 }
 
 function fit(){
-  const el = document.getElementById("sections");
   const root = document.documentElement;
-  const ok = () =>
-    el.scrollHeight <= el.clientHeight + 1 &&
-    el.scrollWidth  <= el.clientWidth  + 1;
+  const sec = document.getElementById("sections");
+  const zones = [...sec.querySelectorAll(".zone")];
+  const fits = el => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1;
+  const ok = () => fits(sec) && zones.every(z => fits(z) && fits(z.querySelector(".grid")));
 
   let lo = 3, hi = 30;
   for (let i = 0; i < 12; i++){
@@ -214,10 +217,14 @@ async function load(){
       : `未充電 ≤${NEED_BELOW}%，或充電中未達 ${CHARGE_UNTIL}%・電量低的在前`;
 
     document.getElementById("sections").innerHTML =
-      `<h2>需要充電 <small>${rule}</small></h2>` +
-      (need.length ? need.map(card).join("") : `<div class="empty">目前沒有需要充電的 iPad ✅</div>`) +
-      `<h2>正常</h2>` +
-      (normal.length ? normal.map(card).join("") : `<div class="empty">—</div>`);
+      `<div class="zone need" style="flex:${Math.max(need.length, 1)} 1 0">
+         <h2>需要充電 <small>${rule}</small></h2>
+         <div class="grid">${need.length ? need.map(card).join("") : `<div class="empty">目前沒有需要充電的 iPad ✅</div>`}</div>
+       </div>
+       <div class="zone" style="flex:${Math.max(normal.length, 1)} 1 0">
+         <h2>正常</h2>
+         <div class="grid">${normal.length ? normal.map(card).join("") : `<div class="empty">—</div>`}</div>
+       </div>`;
 
     const charging = data.filter(d => status(d) === "charging").length;
     const stale = data.filter(d => status(d) === "stale").length;
